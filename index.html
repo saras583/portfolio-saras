@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Saras S Kumar | Flutter & Supabase Developer</title>
+  <meta name="description" content="Saras S Kumar – Flutter & Supabase Developer crafting effortless mobile experiences. Explore projects, skills, and experience.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=JetBrains+Mono:wght@400;700&family=Playfair+Display:wght@900&family=Rajdhani:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <!-- Page Transition Overlay -->
+  <div id="page-overlay"></div>
+
+  <!-- JARVIS HUD -->
+  <div id="jarvis-hud">
+    <div class="hud-circle hud-top-left"></div>
+    <div class="hud-circle hud-bottom-right"></div>
+    <div class="hud-line hud-left"></div>
+    <div class="hud-line hud-right"></div>
+    <div id="particles-container"></div>
+  </div>
+
+  <!-- Navigation -->
+  <nav class="site-nav" id="site-nav">
+    <div class="nav-container">
+      <a href="#home" class="logo nav-link-trigger" id="logo-link">Saras.</a>
+      <div class="nav-links" id="nav-links">
+        <a href="#about" class="nav-link-trigger" id="nav-about">About</a>
+        <a href="#skills" class="nav-link-trigger" id="nav-skills">Skills</a>
+        <a href="#services" class="nav-link-trigger" id="nav-services">Services</a>
+        <a href="#projects" class="nav-link-trigger" id="nav-projects">Projects</a>
+        <a href="#experience" class="nav-link-trigger" id="nav-experience">Experience</a>
+        <a href="#contact" class="nav-link-trigger" id="nav-contact">Contact</a>
+      </div>
+      <div style="display: flex; align-items: center; gap: 1rem; margin-left: auto;">
+        <a href="Saras_S_Kumar_cv.pdf" class="btn btn-primary" id="cv-download-btn" style="padding: 0.5rem 1rem; font-size: 0.85rem;" download>Download CV</a>
+        <button id="jarvis-toggle" class="jarvis-toggle-btn" aria-label="Toggle SARAS Theme" style="margin-left: 0;">
+          <span class="jarvis-toggle-icon"></span>
+          <span class="jarvis-toggle-text">INITIATE SARAS</span>
+        </button>
+      </div>
+      <button class="mobile-menu-toggle" id="mobile-menu-toggle" aria-label="Toggle menu">
+        <span></span>
+        <span></span>
+      </button>
+    </div>
+  </nav>
+
+  <main>
+    <!-- ========================
+         HERO SECTION
+         ======================== -->
+    <section id="home" class="hero">
+      <div class="container hero-container">
+        <div class="hero-content">
+          <!-- Eyebrow mono tag -->
+          <p class="eyebrow" id="hero-eyebrow">Flutter &amp; Supabase Developer</p>
+          <div class="hero-ruled-line" id="hero-ruled-line"></div>
+
+          <!-- Split name: outline + bold -->
+          <div class="hero-name-wrap" id="hero-name-wrap">
+            <span class="hero-name-outline" id="hero-name-first">Saras</span>
+            <span class="hero-name-bold" id="hero-name-last">Kumar</span>
+          </div>
+
+          <p class="hero-sub" id="hero-sub">Building apps that feel <em>effortless</em>.</p>
+          <p class="hero-desc" id="hero-desc">From complex Supabase backends to pixel-perfect Flutter UIs — I craft mobile experiences that are clean, fast, and delightful.</p>
+
+          <div class="hero-ctas" id="hero-ctas">
+            <a href="#projects" class="btn btn-primary nav-link-trigger" id="hero-cta-work">See my work</a>
+            <a href="#contact" class="btn btn-ghost nav-link-trigger" id="hero-cta-contact">Get in touch &rarr;</a>
+          </div>
+
+          <!-- Social Links -->
+          <div class="hero-social" id="hero-social">
+            <a href="https://linkedin.com/in/sarasskumar" target="_blank" rel="noopener" class="social-pill" id="social-linkedin">LinkedIn</a>
+            <a href="https://github.com/saras583" target="_blank" rel="noopener" class="social-pill" id="social-github">GitHub</a>
+            <a href="https://www.instagram.com/callmesaras__" target="_blank" rel="noopener" class="social-pill" id="social-instagram">Instagram</a>
+            <a href="https://www.youtube.com/@callmesaras-gt3" target="_blank" rel="noopener" class="social-pill" id="social-youtube">YouTube</a>
+          </div>
+        </div>
+
+        <div class="hero-illustration" id="hero-illustration">
+          <img src="hero-img.png" alt="Saras S Kumar" class="hero-img" id="hero-img" />
+
+          <!-- Dog Micro-Interaction -->
+          <div id="dog-wrapper" class="dog-interactive-wrapper">
+            <svg id="dog-svg" viewBox="0 0 120 80" xmlns="http://www.w3.org/2000/svg">
+              <ellipse class="dog-shadow" cx="60" cy="74" rx="25" ry="3.5" />
+              <g class="dog-ball-group">
+                <circle class="dog-ball" cx="105" cy="72" r="3.5" />
+              </g>
+              <g class="dog-character">
+                <path class="dog-tail" d="M 38 48 Q 28 42 30 26" />
+                <path class="dog-leg leg-back-left" d="M 43 55 Q 43 65 41 72" />
+                <path class="dog-leg leg-back-right" d="M 49 55 Q 49 65 47 72" />
+                <path class="dog-leg leg-front-left" d="M 72 55 Q 72 65 70 72" />
+                <path class="dog-leg leg-front-right" d="M 78 55 Q 78 65 76 72" />
+                <path class="dog-body" d="M 38 48 C 50 43, 70 43, 78 48 C 80 50, 81 55, 79 59 C 76 61, 42 61, 38 57 Z" />
+                <g class="dog-head">
+                  <path class="dog-head-shape" d="M 75 46 C 75 35, 79 30, 81 26 C 83 24, 85 24, 86 25 L 96 27 C 98 28, 98 30, 96 31 L 88 33 C 82 34, 78 40, 77 46 Z" />
+                  <path class="dog-eye" d="M 85 28 Q 86.5 26.5 88 28" />
+                  <path class="dog-ear" d="M 81 26 C 78 29, 77 36, 78 39 C 79 40, 81 40, 82 37 C 83 34, 83 29, 83 26 Z" />
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================
+         ABOUT SECTION
+         ======================== -->
+    <section id="about" class="about section-dark gsap-section">
+      <div class="section-watermark" data-watermark="ABOUT"></div>
+      <div class="container about-container">
+        <div class="about-content">
+          <span class="section-label gsap-label" id="label-about">/About</span>
+          <div class="section-divider gsap-divider"></div>
+          <h2 class="gsap-heading">Developer. Problem solver.<br>Craft obsessive.</h2>
+          <div class="about-text gsap-list">
+            <p>I build robust and scalable mobile applications focusing on clean code and exceptional user experiences. Coming from a Mathematics background, I bring strong analytical thinking and problem-solving skills to every project.</p>
+            <p>Currently focusing on Flutter &amp; Supabase, honing my craft as a Flutter Developer Intern at Bridgeon Solutions LLP.</p>
+          </div>
+        </div>
+        <div class="about-illustration gsap-list">
+          <img src="about-img.png" alt="About Saras" class="section-img" />
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================
+         SKILLS SECTION
+         ======================== -->
+    <section id="skills" class="skills gsap-section">
+      <div class="section-watermark" data-watermark="SKILLS"></div>
+      <div class="container skills-container">
+        <div class="skills-header">
+          <span class="section-label gsap-label stamp-red" id="label-skills">/Skills</span>
+          <div class="section-divider gsap-divider"></div>
+          <h2 class="gsap-heading">Core Capabilities</h2>
+          <div class="skills-illustration gsap-list">
+            <img src="skill-img.png" alt="Skills" class="section-img" />
+          </div>
+        </div>
+        <div class="skills-grid-wrapper">
+          <div class="skills-grid">
+            <div class="skill-card gsap-list-item">
+              <div class="skill-title">Dart &amp; SQL</div>
+              <p>Solid foundation in programming logic, object-oriented principles, and database query optimization.</p>
+            </div>
+            <div class="skill-card gsap-list-item">
+              <div class="skill-title">Flutter &amp; Supabase</div>
+              <p>End-to-end mobile app development leveraging the power of Flutter UI toolkit and Supabase backend.</p>
+            </div>
+            <div class="skill-card gsap-list-item">
+              <div class="skill-title">Authentication</div>
+              <p>Implementing secure Google Sign-In, OTP verification, and Row Level Security (RLS).</p>
+            </div>
+            <div class="skill-card gsap-list-item">
+              <div class="skill-title">Local Storage</div>
+              <p>Efficient offline capabilities and state persistence using Hive and SharedPreferences.</p>
+            </div>
+            <div class="skill-card gsap-list-item">
+              <div class="skill-title">Dev Toolchain</div>
+              <p>Proficient in Git, GitHub workflows, and extracting designs accurately from Figma.</p>
+            </div>
+            <div class="skill-card gsap-list-item">
+              <div class="skill-title">Responsive UI</div>
+              <p>Crafting adaptable interfaces that provide a native feel across different screen sizes and devices.</p>
+            </div>
+            <div class="skill-card gsap-list-item">
+              <div class="skill-title">Content Creation</div>
+              <p>Sharing tech insights, tutorials, and resources with a growing audience across social media platforms.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================
+         SERVICES SECTION (Accordion Cards)
+         ======================== -->
+    <section id="services" class="services gsap-section">
+      <div class="section-watermark" data-watermark="SERVICE"></div>
+      <div class="container">
+        <span class="section-label gsap-label stamp-red" id="label-services">/Service</span>
+        <div class="section-divider gsap-divider"></div>
+        <h2 class="gsap-heading">What I Do</h2>
+
+        <div class="services-list" id="services-list">
+
+          <!-- Service Item 1 -->
+          <div class="service-row gsap-list-item" id="service-1" data-service="1">
+            <div class="service-row-header" role="button" tabindex="0" aria-expanded="false" aria-controls="service-1-body">
+              <div class="service-row-left">
+                <span class="service-number">01</span>
+                <h3 class="service-title">Mobile App Development</h3>
+              </div>
+              <div class="service-row-right">
+                <span class="service-tag">Flutter</span>
+                <span class="service-close-btn" aria-hidden="true">×</span>
+              </div>
+            </div>
+            <div class="service-body" id="service-1-body">
+              <div class="service-body-inner">
+                <p class="service-desc">End-to-end Flutter applications with clean architecture, smooth animations, and native-feel UX on both iOS and Android. I handle everything from state management to backend integration.</p>
+                <div class="service-mockups">
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">📱</div>
+                    <span>Cross-Platform</span>
+                  </div>
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">⚡</div>
+                    <span>High Performance</span>
+                  </div>
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">🎨</div>
+                    <span>Pixel Perfect</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Service Item 2 -->
+          <div class="service-row gsap-list-item" id="service-2" data-service="2">
+            <div class="service-row-header" role="button" tabindex="0" aria-expanded="false" aria-controls="service-2-body">
+              <div class="service-row-left">
+                <span class="service-number">02</span>
+                <h3 class="service-title">Backend Integration</h3>
+              </div>
+              <div class="service-row-right">
+                <span class="service-tag">Supabase</span>
+                <span class="service-close-btn" aria-hidden="true">×</span>
+              </div>
+            </div>
+            <div class="service-body" id="service-2-body">
+              <div class="service-body-inner">
+                <p class="service-desc">Robust Supabase backend setup including Auth (Google, OTP), Postgres database design, Row Level Security, Realtime subscriptions, and Storage integration.</p>
+                <div class="service-mockups">
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">🔐</div>
+                    <span>Auth & RLS</span>
+                  </div>
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">🗄️</div>
+                    <span>Database Design</span>
+                  </div>
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">⚙️</div>
+                    <span>Realtime Sync</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Service Item 3 -->
+          <div class="service-row gsap-list-item" id="service-3" data-service="3">
+            <div class="service-row-header" role="button" tabindex="0" aria-expanded="false" aria-controls="service-3-body">
+              <div class="service-row-left">
+                <span class="service-number">03</span>
+                <h3 class="service-title">UI/UX Implementation</h3>
+              </div>
+              <div class="service-row-right">
+                <span class="service-tag">Figma → Code</span>
+                <span class="service-close-btn" aria-hidden="true">×</span>
+              </div>
+            </div>
+            <div class="service-body" id="service-3-body">
+              <div class="service-body-inner">
+                <p class="service-desc">Translating Figma designs into production-ready Flutter widgets with pixel-perfect accuracy. Custom animations, gesture interactions, and responsive layouts included.</p>
+                <div class="service-mockups">
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">✏️</div>
+                    <span>Figma Handoff</span>
+                  </div>
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">🌀</div>
+                    <span>Animations</span>
+                  </div>
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">📐</div>
+                    <span>Responsive</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Service Item 4 -->
+          <div class="service-row gsap-list-item" id="service-4" data-service="4">
+            <div class="service-row-header" role="button" tabindex="0" aria-expanded="false" aria-controls="service-4-body">
+              <div class="service-row-left">
+                <span class="service-number">04</span>
+                <h3 class="service-title">Content &amp; Tutorials</h3>
+              </div>
+              <div class="service-row-right">
+                <span class="service-tag">YouTube / Social</span>
+                <span class="service-close-btn" aria-hidden="true">×</span>
+              </div>
+            </div>
+            <div class="service-body" id="service-4-body">
+              <div class="service-body-inner">
+                <p class="service-desc">Creating high-quality Flutter and Supabase tutorials, dev tips, and deep-dives across YouTube and Instagram to help the developer community level up.</p>
+                <div class="service-mockups">
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">🎬</div>
+                    <span>Video Tutorials</span>
+                  </div>
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">📸</div>
+                    <span>Social Content</span>
+                  </div>
+                  <div class="mockup-card service-mockup-item">
+                    <div class="mockup-icon">💡</div>
+                    <span>Dev Tips</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================
+         PROJECTS SECTION
+         ======================== -->
+    <section id="projects" class="projects section-warm gsap-section">
+      <div class="section-watermark" data-watermark="PROJECTS"></div>
+      <div class="container projects-container">
+        <div class="projects-header">
+          <span class="section-label gsap-label stamp-red" id="label-projects">/Selected Work</span>
+          <div class="section-divider gsap-divider"></div>
+          <h2 class="gsap-heading">Featured Projects</h2>
+          <div class="projects-illustration gsap-list">
+            <img src="project-img.jpg" alt="Projects" class="section-img" />
+          </div>
+        </div>
+
+        <div class="projects-list-wrapper">
+          <div class="projects-list">
+            <div class="project-item gsap-list-item">
+              <div class="project-number">01</div>
+              <div class="project-details">
+                <h3>MG Collection</h3>
+                <p class="project-desc">A fully-featured e-commerce application demonstrating robust state management, complex product catalog rendering, and seamless checkout flow.</p>
+              </div>
+            </div>
+            <div class="project-item gsap-list-item">
+              <div class="project-number">02</div>
+              <div class="project-details">
+                <h3>Flipkart UI Clone</h3>
+                <p class="project-desc">A pixel-perfect recreation of the Flipkart mobile interface, highlighting advanced layout techniques and attention to micro-interactions.</p>
+              </div>
+            </div>
+            <div class="project-item gsap-list-item">
+              <div class="project-number">03</div>
+              <div class="project-details">
+                <h3>Student Record Management App</h3>
+                <p class="project-desc">A utility application for managing student data, implementing local storage for offline access and structured data modeling.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================
+         EXPERIENCE & EDUCATION
+         ======================== -->
+    <div class="timeline-wrapper">
+
+      <section id="experience" class="experience gsap-section">
+        <div class="section-watermark" data-watermark="EXPERIENCE"></div>
+        <div class="container">
+          <span class="section-label gsap-label stamp-red" id="label-experience">/Career</span>
+          <div class="section-divider gsap-divider"></div>
+          <h2 class="gsap-heading">Experience</h2>
+          <div class="timeline">
+            <div class="timeline-item gsap-list-item">
+              <div class="timeline-meta">Aug 2025 &ndash; Present</div>
+              <div class="timeline-content">
+                <h3>Flutter Developer Intern</h3>
+                <h4>Bridgeon Solutions LLP</h4>
+                <p>Developing mobile application features, optimizing UI performance, and integrating backend services in a collaborative agile environment.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="education" class="education section-dark gsap-section">
+        <div class="section-watermark" data-watermark="EDUCATION"></div>
+        <div class="container" style="display: flex; gap: 4rem; align-items: flex-start; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 300px;">
+            <span class="section-label gsap-label" id="label-education">/Academics</span>
+            <div class="section-divider gsap-divider"></div>
+            <h2 class="gsap-heading">Education</h2>
+            <div class="timeline timeline-dark">
+              <div class="timeline-item gsap-list-item">
+                <div class="timeline-meta">Graduation</div>
+                <div class="timeline-content">
+                  <h3>B.Sc. Mathematics</h3>
+                  <h4>CKGM Govt College, Perambra</h4>
+                </div>
+              </div>
+              <div class="timeline-item gsap-list-item">
+                <div class="timeline-meta">Higher Secondary</div>
+                <div class="timeline-content">
+                  <h3>Computer Science</h3>
+                  <h4>THSS Thiruthiyad, IHRD</h4>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="education-illustration gsap-list"
+            style="flex: 1; display: flex; justify-content: center; align-items: center; min-width: 300px;">
+            <img src="education-img.png" alt="Education Illustration" class="section-img" />
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- ========================
+         CONTACT SECTION
+         ======================== -->
+    <section id="contact" class="contact gsap-section">
+      <div class="section-watermark" data-watermark="CONTACT"></div>
+      <div class="container contact-container">
+        <div class="contact-info">
+          <span class="section-label gsap-label stamp-red" id="label-contact">/Connect</span>
+          <div class="section-divider gsap-divider"></div>
+          <h2 class="gsap-heading">Let's build something.</h2>
+
+          <ul class="contact-links">
+            <li class="gsap-list-item">
+              <span class="contact-label">Email</span>
+              <a href="mailto:sarasskumar2004@gmail.com" class="hover-underline">sarasskumar2004@gmail.com</a>
+            </li>
+            <li class="gsap-list-item">
+              <span class="contact-label">LinkedIn</span>
+              <a href="https://linkedin.com/in/sarasskumar" target="_blank" rel="noopener noreferrer" class="hover-underline">linkedin.com/in/sarasskumar</a>
+            </li>
+            <li class="gsap-list-item">
+              <span class="contact-label">GitHub</span>
+              <a href="https://github.com/saras583" target="_blank" rel="noopener noreferrer" class="hover-underline">github.com/saras583</a>
+            </li>
+            <li class="gsap-list-item">
+              <span class="contact-label">Instagram</span>
+              <a href="https://www.instagram.com/callmesaras__" target="_blank" rel="noopener noreferrer" class="hover-underline">@callmesaras__</a>
+            </li>
+            <li class="gsap-list-item">
+              <span class="contact-label">YouTube</span>
+              <a href="https://www.youtube.com/@callmesaras-gt3" target="_blank" rel="noopener noreferrer" class="hover-underline">@callmesaras-gt3</a>
+            </li>
+            <li class="gsap-list-item">
+              <span class="contact-label">Phone</span>
+              <a href="tel:+918138096821" class="hover-underline">+91 8138096821</a>
+            </li>
+          </ul>
+        </div>
+        <div class="contact-illustration gsap-list">
+          <img src="contact-img.png" alt="Contact Saras" class="contact-img" />
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>&copy; 2026 Saras S Kumar. Crafted with intent.</p>
+    </div>
+  </footer>
+
+  <!-- GSAP CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+
+  <script src="script.js"></script>
+</body>
+
+</html>
