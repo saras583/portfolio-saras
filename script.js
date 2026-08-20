@@ -395,69 +395,232 @@ document.addEventListener('DOMContentLoaded', () => {
   const dogWrapper = document.getElementById('dog-wrapper');
   if (dogWrapper) {
     let isTransitioning = false;
+    let walkTarget = null; // 'cta' | 'origin' | null
     let playTimeout = null;
+    let walkTimeout = null;
+
+    const states = ['walking', 'sitting', 'playing', 'jumping'];
+    function setDogState(state) {
+      states.forEach(s => {
+        if (s === state) {
+          dogWrapper.classList.add(s);
+        } else {
+          dogWrapper.classList.remove(s);
+        }
+      });
+    }
 
     function scheduleNextPlay() {
+      if (isTransitioning || walkTarget !== null) return;
+
       const delay = 8000 + Math.random() * 4000;
       playTimeout = setTimeout(() => {
-        if (!isTransitioning) {
-          dogWrapper.classList.add('playing');
-          setTimeout(() => {
-            dogWrapper.classList.remove('playing');
-            scheduleNextPlay();
-          }, 3000);
-        } else {
-          scheduleNextPlay();
-        }
+        if (isTransitioning || walkTarget !== null) return;
+
+        setDogState('playing');
+
+        // Let the play animation run for 3 seconds
+        setTimeout(() => {
+          if (!isTransitioning && walkTarget === null) {
+            setDogState(null); // Clear playing state
+            scheduleNextPlay(); // Schedule next play
+          }
+        }, 3000);
       }, delay);
     }
     scheduleNextPlay();
 
     dogWrapper.addEventListener('click', () => {
-      if (['walking','sitting','playing','jumping'].some(c => dogWrapper.classList.contains(c)) || isTransitioning) return;
-      dogWrapper.classList.add('jumping');
-      setTimeout(() => dogWrapper.classList.remove('jumping'), 1200);
+      // Guard click interactions while walking or sitting at CTA
+      if (isTransitioning || walkTarget !== null) return;
+      
+      // Prevent clicking while already jumping or playing
+      if (dogWrapper.classList.contains('jumping') || dogWrapper.classList.contains('playing')) return;
+
+      setDogState('jumping');
+      setTimeout(() => {
+        if (!isTransitioning && walkTarget === null) {
+          setDogState(null);
+        }
+      }, 1200);
     });
 
-    setTimeout(() => {
+    function getWalkDeltas() {
+      // Temporarily clear translate & transitions to measure original baseline position
+      const prevTransform = dogWrapper.style.transform;
+      const prevTransition = dogWrapper.style.transition;
+      
+      dogWrapper.style.transition = 'none';
+      dogWrapper.style.transform = 'none';
+      
+      // Force reflow to get actual un-translated layout bounds
+      const dogRect = dogWrapper.getBoundingClientRect();
+      
+      // Restore previous transform state (without transition to avoid jumpy UI feedback)
+      dogWrapper.style.transform = prevTransform;
+      dogWrapper.offsetHeight; // force layout
+      dogWrapper.style.transition = prevTransition;
+
+      const ctaBtn = document.querySelector('.hero-ctas .btn-ghost');
+      if (!ctaBtn) return { x: 0, y: 0 };
+      
+      const ctaRect = ctaBtn.getBoundingClientRect();
+      
+      // Calculate delta offsets relative to baseline original position
+      const deltaX = (ctaRect.right + 15) - dogRect.left;
+      const deltaY = (ctaRect.bottom - dogRect.bottom) - 10;
+      
+      return { x: deltaX, y: deltaY };
+    }
+
+    function adjustTranslation() {
+      if (walkTarget === 'cta') {
+        const deltas = getWalkDeltas();
+        dogWrapper.style.transition = 'none';
+        dogWrapper.style.transform = `translate(${deltas.x}px, ${deltas.y}px)`;
+      } else if (walkTarget === 'origin') {
+        dogWrapper.style.transition = 'none';
+        dogWrapper.style.transform = 'translate(0px, 0px)';
+      }
+    }
+
+    window.addEventListener('resize', adjustTranslation);
+    window.addEventListener('scroll', adjustTranslation, { passive: true });
+
+    // Intro walk sequence
+    walkTimeout = setTimeout(() => {
       const ctaBtn = document.querySelector('.hero-ctas .btn-ghost');
       if (!ctaBtn) return;
 
       isTransitioning = true;
+      walkTarget = 'cta';
       if (playTimeout) clearTimeout(playTimeout);
-      dogWrapper.classList.remove('playing', 'jumping');
+
+      setDogState('walking');
       dogWrapper.classList.add('facing-left');
 
-      const dogRect = dogWrapper.getBoundingClientRect();
-      const ctaRect  = ctaBtn.getBoundingClientRect();
-      const deltaX = (ctaRect.right + 15) - dogRect.left;
-      const deltaY = (ctaRect.bottom - dogRect.bottom) - 10;
-
-      dogWrapper.classList.add('walking');
+      const deltas = getWalkDeltas();
       dogWrapper.style.transition = 'transform 4.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-      dogWrapper.style.transform  = `translate(${deltaX}px, ${deltaY}px)`;
+      dogWrapper.style.transform  = `translate(${deltas.x}px, ${deltas.y}px)`;
 
+      // Step 2: Arrive at CTA and sit
       setTimeout(() => {
-        dogWrapper.classList.remove('walking');
-        dogWrapper.classList.add('sitting');
+        if (walkTarget !== 'cta') return; // safety check
+        
+        setDogState('sitting');
 
+        // Step 3: Sit for 5 seconds, then walk back
         setTimeout(() => {
-          dogWrapper.classList.remove('sitting', 'facing-left');
-          dogWrapper.classList.add('walking');
-          dogWrapper.style.transition = 'transform 4.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
-          dogWrapper.style.transform  = 'translate(0, 0)';
+          if (walkTarget !== 'cta') return;
 
+          walkTarget = 'origin';
+          setDogState('walking');
+          dogWrapper.classList.remove('facing-left'); // Face right
+
+          dogWrapper.style.transition = 'transform 4.5s cubic-bezier(0.25, 0.46, 0.45, 0.94)';
+          dogWrapper.style.transform  = 'translate(0px, 0px)';
+
+          // Step 4: Arrive back at origin
           setTimeout(() => {
-            dogWrapper.classList.remove('walking');
-            dogWrapper.style.transition = '';
-            dogWrapper.style.transform  = '';
+            if (walkTarget !== 'origin') return;
+
+            walkTarget = null;
             isTransitioning = false;
+            setDogState(null);
+
             scheduleNextPlay();
           }, 4500);
         }, 5000);
       }, 4500);
     }, 15000);
   }
+
+  /* ══════════════════════════════════════════════════════════════════
+     10. LIVE GITHUB ACTIVITY
+  ══════════════════════════════════════════════════════════════════ */
+  async function initGitHubActivity() {
+    const loadingEl = document.getElementById('github-loading');
+    const errorEl   = document.getElementById('github-error');
+    const reposEl   = document.getElementById('github-repos');
+
+    if (!loadingEl || !errorEl || !reposEl) return;
+
+    try {
+      const response = await fetch('https://api.github.com/users/saras583/repos?sort=pushed&per_page=15');
+      if (!response.ok) {
+        throw new Error(`GitHub API returned status ${response.status}`);
+      }
+
+      const repos = await response.json();
+      
+      // Filter out forks
+      let nonForks = repos.filter(repo => !repo.fork);
+      // Fallback to all if no original repos found
+      let targetRepos = nonForks.length > 0 ? nonForks : repos;
+      
+      // Show 4 repos
+      const selectedRepos = targetRepos.slice(0, 4);
+
+      if (selectedRepos.length === 0) {
+        throw new Error('No repositories found');
+      }
+
+      let html = '';
+      selectedRepos.forEach(repo => {
+        const description = repo.description ? repo.description : 'No description provided.';
+        
+        const dateOptions = { month: 'short', day: 'numeric', year: 'numeric' };
+        const pushedDate = new Date(repo.pushed_at).toLocaleDateString('en-US', dateOptions);
+        
+        const lang = repo.language || 'Markdown';
+
+        html += `
+          <a href="${repo.html_url}" target="_blank" rel="noopener noreferrer" class="github-card">
+            <div class="github-card-header">
+              <h3 class="github-card-title">${repo.name}</h3>
+              <span class="hover-underline">&nearr;</span>
+            </div>
+            <p class="github-card-desc">${description}</p>
+            <div class="github-card-footer">
+              <span class="github-card-lang">
+                <span class="github-card-lang-dot"></span>
+                <span>${lang}</span>
+              </span>
+              <span>Updated ${pushedDate}</span>
+            </div>
+          </a>
+        `;
+      });
+
+      reposEl.innerHTML = html;
+      loadingEl.classList.add('hidden');
+      reposEl.classList.remove('hidden');
+
+      // Animate cards on render when scrolled into view
+      gsap.fromTo('#github-repos .github-card',
+        { opacity: 0, y: 24 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.6,
+          stagger: 0.08,
+          ease: 'power2.out',
+          scrollTrigger: {
+            trigger: reposEl,
+            start: 'top 88%',
+            toggleActions: 'play none none none',
+          }
+        }
+      );
+
+    } catch (error) {
+      console.error('Error fetching GitHub repos:', error);
+      loadingEl.classList.add('hidden');
+      errorEl.classList.remove('hidden');
+    }
+  }
+
+  initGitHubActivity();
 
   /* ══════════════════════════════════════════════════════════════════
      9. NAV SCROLL — add shadow when scrolled

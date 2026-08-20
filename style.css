@@ -1325,12 +1325,20 @@ body.jarvis-theme #jarvis-hud { opacity: 1; }
   pointer-events: auto;
 }
 
-#dog-svg { width: 100%; height: 100%; overflow: visible; }
+#dog-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  transform-origin: 60px 40px;
+  transform-box: view-box;
+  transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
 
 .dog-shadow {
   fill: rgba(15, 15, 15, 0.08);
   transition: fill 0.3s, transform 0.5s ease;
   transform-origin: 60px 74px;
+  transform-box: view-box;
 }
 
 body.jarvis-theme .dog-shadow { fill: rgba(0, 243, 255, 0.15); }
@@ -1341,6 +1349,7 @@ body.jarvis-theme .dog-shadow { fill: rgba(0, 243, 255, 0.15); }
   stroke-width: 1.5px;
   opacity: 0;
   transform-origin: 105px 72px;
+  transform-box: view-box;
 }
 
 .dog-tail, .dog-leg, .dog-body, .dog-head-shape, .dog-ear {
@@ -1349,7 +1358,8 @@ body.jarvis-theme .dog-shadow { fill: rgba(0, 243, 255, 0.15); }
   stroke-width: 1.75px;
   stroke-linecap: round;
   stroke-linejoin: round;
-  transition: stroke 0.3s, fill 0.3s, transform 0.5s var(--ease-out);
+  transform-box: view-box;
+  transition: stroke 0.3s, fill 0.3s, transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
 .dog-tail, .dog-leg { fill: none; }
@@ -1360,6 +1370,7 @@ body.jarvis-theme .dog-shadow { fill: rgba(0, 243, 255, 0.15); }
   stroke-width: 1.25px;
   stroke-linecap: round;
   transform-origin: 86.5px 27px;
+  transform-box: view-box;
   animation: eyeBlink 4s infinite;
 }
 
@@ -1373,10 +1384,11 @@ body.jarvis-theme .dog-shadow { fill: rgba(0, 243, 255, 0.15); }
 
 .dog-character {
   transform-origin: 60px 40px;
-  transition: transform 0.5s var(--ease-out);
+  transform-box: view-box;
+  transition: transform 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
-.dog-interactive-wrapper.facing-left .dog-character {
+.dog-interactive-wrapper.facing-left #dog-svg {
   transform: scaleX(-1);
 }
 
@@ -1393,7 +1405,7 @@ body.jarvis-theme .dog-shadow { fill: rgba(0, 243, 255, 0.15); }
 
 /* Dog hover */
 .dog-interactive-wrapper:hover:not(.walking):not(.sitting):not(.playing):not(.jumping) .dog-tail {
-  animation: tailWagExcited 0.6s linear infinite;
+  animation: tailWagExcited 0.6s ease-in-out infinite;
 }
 .dog-interactive-wrapper:hover:not(.walking):not(.sitting):not(.playing):not(.jumping) .dog-head {
   transform: rotate(-5deg) translateY(-1px);
@@ -1419,12 +1431,12 @@ body.jarvis-theme .dog-shadow { fill: rgba(0, 243, 255, 0.15); }
 /* Playing */
 .dog-interactive-wrapper.playing .dog-ball { animation: ballBounce 3s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards; }
 .dog-interactive-wrapper.playing .dog-head { animation: headNudge 3s ease-in-out forwards; }
-.dog-interactive-wrapper.playing .dog-tail { animation: tailWagExcited 0.5s linear infinite; }
+.dog-interactive-wrapper.playing .dog-tail { animation: tailWagExcited 0.5s ease-in-out infinite; }
 
 /* Jumping */
 .dog-interactive-wrapper.jumping .dog-character { animation: dogJump 1.2s cubic-bezier(0.25, 0.8, 0.25, 1) forwards; }
 .dog-interactive-wrapper.jumping .dog-shadow    { animation: shadowJump 1.2s cubic-bezier(0.25, 0.8, 0.25, 1) forwards; }
-.dog-interactive-wrapper.jumping .dog-tail      { animation: tailWagExcited 0.4s linear infinite; }
+.dog-interactive-wrapper.jumping .dog-tail      { animation: tailWagExcited 0.4s ease-in-out infinite; }
 
 /* Sitting */
 .dog-interactive-wrapper.sitting .dog-body        { transform: rotate(18deg) translate(-2px, 3px); }
@@ -1434,7 +1446,7 @@ body.jarvis-theme .dog-shadow { fill: rgba(0, 243, 255, 0.15); }
 .dog-interactive-wrapper.sitting .leg-front-right { transform: rotate(-15deg) translate(0px, 1px); }
 .dog-interactive-wrapper.sitting .dog-head        { transform: rotate(-15deg) translate(2px, -3px); }
 .dog-interactive-wrapper.sitting .dog-ear         { transform: rotate(-10deg); }
-.dog-interactive-wrapper.sitting .dog-tail        { animation: tailWagExcited 1s linear infinite; }
+.dog-interactive-wrapper.sitting .dog-tail        { animation: tailWagExcited 1s ease-in-out infinite; }
 
 /* Dog Keyframes */
 @keyframes earWiggle {
@@ -1578,4 +1590,170 @@ body.jarvis-theme .dog-shadow { fill: rgba(0, 243, 255, 0.15); }
 
   .service-row-header { flex-direction: column; align-items: flex-start; gap: 1rem; }
   .service-row-right  { margin-left: 5rem; }
+}
+
+/* ==========================================
+   GITHUB ACTIVITY SECTION
+   ========================================== */
+.github {
+  border-bottom: 1.5px solid var(--color-ink);
+}
+
+.github-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 0;
+  border-top: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-left: 1.5px solid rgba(255, 255, 255, 0.2);
+  margin-top: 2.5rem;
+}
+
+.github-card {
+  padding: 2rem;
+  border-right: 1.5px solid rgba(255, 255, 255, 0.2);
+  border-bottom: 1.5px solid rgba(255, 255, 255, 0.2);
+  transition: background 0.3s ease, border-color 0.3s ease;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 220px;
+  background: transparent;
+  will-change: transform, opacity;
+}
+
+.github-card:hover {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.github-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 1rem;
+}
+
+.github-card-title {
+  font-family: var(--font-headline);
+  font-weight: 900;
+  font-size: 1.25rem;
+  margin-bottom: 0.5rem;
+  color: var(--color-paper);
+  transition: color 0.3s;
+}
+
+.github-card:hover .github-card-title {
+  color: var(--color-red);
+}
+
+.github-card-desc {
+  font-size: 0.9rem;
+  opacity: 0.8;
+  margin-bottom: 1.5rem;
+  color: var(--color-paper);
+  flex-grow: 1;
+}
+
+.github-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  opacity: 0.6;
+  color: var(--color-paper);
+}
+
+.github-card-lang {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.github-card-lang-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-red);
+}
+
+.github-status {
+  text-align: center;
+  padding: 4rem 0;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  opacity: 0.8;
+  color: var(--color-paper);
+}
+
+.github-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-top-color: var(--color-red);
+  border-radius: 50%;
+  margin: 0 auto 1.5rem;
+  animation: github-spin 1s linear infinite;
+}
+
+@keyframes github-spin {
+  to { transform: rotate(360deg); }
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* Jarvis Theme overrides for GitHub section */
+body.jarvis-theme .github-grid {
+  border-top: 1px solid rgba(0, 243, 255, 0.15);
+  border-left: 1px solid rgba(0, 243, 255, 0.15);
+}
+
+body.jarvis-theme .github-card {
+  background: rgba(0, 243, 255, 0.03);
+  border-right: 1px solid rgba(0, 243, 255, 0.15);
+  border-bottom: 1px solid rgba(0, 243, 255, 0.15);
+  backdrop-filter: blur(4px);
+}
+
+body.jarvis-theme .github-card:hover {
+  background: rgba(0, 243, 255, 0.09);
+  border-color: #00f3ff;
+  box-shadow: 0 0 20px rgba(0, 243, 255, 0.25);
+}
+
+body.jarvis-theme .github-card-title {
+  color: #00f3ff;
+  text-shadow: 0 0 8px rgba(0, 243, 255, 0.4);
+}
+
+body.jarvis-theme .github-card:hover .github-card-title {
+  color: #00f3ff;
+}
+
+body.jarvis-theme .github-spinner {
+  border: 3px solid rgba(0, 243, 255, 0.15);
+  border-top-color: #00f3ff;
+}
+
+body.jarvis-theme .github-card-lang-dot {
+  background: #00f3ff;
+  box-shadow: 0 0 8px #00f3ff;
+}
+
+/* Responsive styles for GitHub section */
+@media (max-width: 768px) {
+  .github-grid {
+    grid-template-columns: 1fr;
+    border-left: none;
+  }
+
+  .github-card {
+    border-right: none;
+    border-left: 1.5px solid rgba(255, 255, 255, 0.2);
+  }
+
+  body.jarvis-theme .github-card {
+    border-left: 1px solid rgba(0, 243, 255, 0.15);
+  }
 }
