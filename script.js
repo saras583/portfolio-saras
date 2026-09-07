@@ -539,46 +539,75 @@ document.addEventListener('DOMContentLoaded', () => {
      10. LIVE GITHUB ACTIVITY
   ══════════════════════════════════════════════════════════════════ */
   async function initGitHubActivity() {
-    const loadingEl = document.getElementById('github-loading');
-    const errorEl   = document.getElementById('github-error');
-    const reposEl   = document.getElementById('github-repos');
+    const loadingEl   = document.getElementById('github-loading');
+    const errorEl     = document.getElementById('github-error');
+    const reposEl     = document.getElementById('github-repos');
+    const profileEl   = document.getElementById('github-profile-stats');
 
     if (!loadingEl || !errorEl || !reposEl) return;
 
     try {
-      const response = await fetch('https://api.github.com/users/saras583/repos?sort=pushed&per_page=15');
-      if (!response.ok) {
-        throw new Error(`GitHub API returned status ${response.status}`);
+      // Fetch profile + repos in parallel
+      const [profileRes, reposRes] = await Promise.all([
+        fetch('https://api.github.com/users/saras583'),
+        fetch('https://api.github.com/users/saras583/repos?sort=pushed&per_page=15')
+      ]);
+
+      if (!profileRes.ok || !reposRes.ok) {
+        throw new Error('GitHub API request failed');
       }
 
-      const repos = await response.json();
-      
-      // Filter out forks
-      let nonForks = repos.filter(repo => !repo.fork);
-      // Fallback to all if no original repos found
+      const [profile, repos] = await Promise.all([
+        profileRes.json(),
+        reposRes.json()
+      ]);
+
+      // ─── Profile Stats ────────────────────────────────────────────
+      if (profileEl) {
+        document.getElementById('github-avatar').src = profile.avatar_url;
+        document.getElementById('github-name').textContent = profile.name || profile.login;
+        document.getElementById('github-bio').textContent  = profile.bio || 'Flutter & Supabase Developer';
+        document.getElementById('stat-repos-val').textContent     = profile.public_repos;
+        document.getElementById('stat-followers-val').textContent = profile.followers;
+        document.getElementById('stat-following-val').textContent = profile.following;
+
+        // Calculate total stars across repos
+        const totalStars = repos.reduce((sum, r) => sum + (r.stargazers_count || 0), 0);
+        document.getElementById('stat-stars-val').textContent = totalStars;
+
+        profileEl.classList.remove('hidden');
+
+        // Animate profile stats chips
+        gsap.fromTo('.github-stat-chip',
+          { opacity: 0, y: 20 },
+          {
+            opacity: 1, y: 0, duration: 0.5, stagger: 0.1,
+            ease: 'power2.out',
+            scrollTrigger: { trigger: profileEl, start: 'top 88%' }
+          }
+        );
+      }
+
+      // ─── Repo Cards ───────────────────────────────────────────────
+      let nonForks    = repos.filter(repo => !repo.fork);
       let targetRepos = nonForks.length > 0 ? nonForks : repos;
-      
-      // Show 4 repos
       const selectedRepos = targetRepos.slice(0, 4);
 
-      if (selectedRepos.length === 0) {
-        throw new Error('No repositories found');
-      }
+      if (selectedRepos.length === 0) throw new Error('No repositories found');
 
       let html = '';
       selectedRepos.forEach(repo => {
-        const description = repo.description ? repo.description : 'No description provided.';
-        
+        const description = repo.description || 'No description provided.';
         const dateOptions = { month: 'short', day: 'numeric', year: 'numeric' };
-        const pushedDate = new Date(repo.pushed_at).toLocaleDateString('en-US', dateOptions);
-        
-        const lang = repo.language || 'Markdown';
+        const pushedDate  = new Date(repo.pushed_at).toLocaleDateString('en-US', dateOptions);
+        const lang        = repo.language || 'Markdown';
+        const stars       = repo.stargazers_count || 0;
 
         html += `
           <a href="${repo.html_url}" target="_blank" rel="noopener noreferrer" class="github-card">
             <div class="github-card-header">
               <h3 class="github-card-title">${repo.name}</h3>
-              <span class="hover-underline">&nearr;</span>
+              <span class="github-card-arrow">↗</span>
             </div>
             <p class="github-card-desc">${description}</p>
             <div class="github-card-footer">
@@ -586,7 +615,8 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="github-card-lang-dot"></span>
                 <span>${lang}</span>
               </span>
-              <span>Updated ${pushedDate}</span>
+              ${stars > 0 ? `<span class="github-card-stars">⭐ ${stars}</span>` : ''}
+              <span class="github-card-date">Updated ${pushedDate}</span>
             </div>
           </a>
         `;
@@ -596,7 +626,7 @@ document.addEventListener('DOMContentLoaded', () => {
       loadingEl.classList.add('hidden');
       reposEl.classList.remove('hidden');
 
-      // Animate cards on render when scrolled into view
+      // Animate cards when scrolled into view
       gsap.fromTo('#github-repos .github-card',
         { opacity: 0, y: 24 },
         {
@@ -614,7 +644,7 @@ document.addEventListener('DOMContentLoaded', () => {
       );
 
     } catch (error) {
-      console.error('Error fetching GitHub repos:', error);
+      console.error('Error fetching GitHub data:', error);
       loadingEl.classList.add('hidden');
       errorEl.classList.remove('hidden');
     }

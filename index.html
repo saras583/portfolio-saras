@@ -39,6 +39,7 @@
         <a href="#skills" class="nav-link-trigger" id="nav-skills">Skills</a>
         <a href="#services" class="nav-link-trigger" id="nav-services">Services</a>
         <a href="#projects" class="nav-link-trigger" id="nav-projects">Projects</a>
+        <a href="#github" class="nav-link-trigger" id="nav-github">GitHub</a>
         <a href="#experience" class="nav-link-trigger" id="nav-experience">Experience</a>
         <a href="#contact" class="nav-link-trigger" id="nav-contact">Contact</a>
       </div>
@@ -381,7 +382,7 @@
     </section>
 
     <!-- ========================
-         GITHUB ACTIVITY SECTION
+         GITHUB STATUS SECTION
          ======================== -->
     <section id="github" class="github section-dark gsap-section">
       <div class="section-watermark" data-watermark="GITHUB"></div>
@@ -389,9 +390,72 @@
         <div class="github-header">
           <span class="section-label gsap-label" id="label-github">/Open Source</span>
           <div class="section-divider gsap-divider"></div>
-          <h2 class="gsap-heading">Latest on GitHub</h2>
+          <h2 class="gsap-heading">GitHub Status</h2>
+          <p class="github-tagline">Live activity pulled straight from the source.</p>
         </div>
 
+        <!-- Profile Stats Bar -->
+        <div id="github-profile-stats" class="github-profile-stats hidden">
+          <a href="https://github.com/saras583" target="_blank" rel="noopener" class="github-profile-link">
+            <img id="github-avatar" src="" alt="saras583 avatar" class="github-avatar" />
+            <div class="github-profile-info">
+              <span id="github-name" class="github-profile-name"></span>
+              <span id="github-bio" class="github-profile-bio"></span>
+            </div>
+          </a>
+          <div class="github-stats-row">
+            <div class="github-stat-chip" id="stat-repos">
+              <span class="stat-icon">📁</span>
+              <span class="stat-value" id="stat-repos-val">—</span>
+              <span class="stat-label">Repos</span>
+            </div>
+            <div class="github-stat-chip" id="stat-followers">
+              <span class="stat-icon">👥</span>
+              <span class="stat-value" id="stat-followers-val">—</span>
+              <span class="stat-label">Followers</span>
+            </div>
+            <div class="github-stat-chip" id="stat-stars">
+              <span class="stat-icon">⭐</span>
+              <span class="stat-value" id="stat-stars-val">—</span>
+              <span class="stat-label">Stars</span>
+            </div>
+            <div class="github-stat-chip" id="stat-following">
+              <span class="stat-icon">🔗</span>
+              <span class="stat-value" id="stat-following-val">—</span>
+              <span class="stat-label">Following</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contribution Graph + Top Languages -->
+        <div class="github-graphs">
+          <div class="github-graph-card gsap-list-item">
+            <p class="graph-label">Contribution Streak</p>
+            <img
+              src="https://github-readme-streak-stats.herokuapp.com/?user=saras583&theme=dark&hide_border=true&background=0d1117&stroke=30d158&ring=30d158&fire=ff6b6b&currStreakLabel=30d158&sideLabels=8b949e&dates=8b949e&currStreakNum=ffffff&sideNums=ffffff"
+              alt="GitHub Streak Stats"
+              class="github-stats-img"
+              loading="lazy"
+              onerror="this.closest('.github-graph-card').style.display='none'"
+            />
+          </div>
+          <div class="github-graph-card gsap-list-item">
+            <p class="graph-label">Top Languages</p>
+            <img
+              src="https://github-readme-stats.vercel.app/api/top-langs/?username=saras583&layout=compact&theme=dark&hide_border=true&bg_color=0d1117&title_color=30d158&text_color=8b949e&langs_count=6"
+              alt="Top Languages"
+              class="github-stats-img"
+              loading="lazy"
+              onerror="this.closest('.github-graph-card').style.display='none'"
+            />
+          </div>
+        </div>
+
+        <!-- Repo Cards -->
+        <div class="github-repos-header">
+          <p class="graph-label">Latest Repositories</p>
+          <a href="https://github.com/saras583?tab=repositories" target="_blank" rel="noopener" class="github-view-all">View all →</a>
+        </div>
         <div class="github-content">
           <div id="github-loading" class="github-status">
             <div class="github-spinner"></div>
