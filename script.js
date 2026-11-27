@@ -653,6 +653,222 @@ document.addEventListener('DOMContentLoaded', () => {
   initGitHubActivity();
 
   /* ══════════════════════════════════════════════════════════════════
+     11. LATEST YOUTUBE VIDEOS & CHANNEL SYNC
+  ══════════════════════════════════════════════════════════════════ */
+  async function initYouTubeVideos() {
+    const loadingEl  = document.getElementById('videos-loading');
+    const fallbackEl = document.getElementById('videos-fallback');
+    const gridEl     = document.getElementById('videos-grid');
+
+    const modalEl    = document.getElementById('video-modal');
+    const backdropEl = document.getElementById('video-modal-backdrop');
+    const closeBtn   = document.getElementById('video-modal-close');
+    const iframeEl   = document.getElementById('video-modal-iframe');
+    const titleEl    = document.getElementById('video-modal-title');
+    const externalEl = document.getElementById('video-modal-external');
+
+    if (!loadingEl || !fallbackEl || !gridEl) return;
+
+    const CHANNEL_ID = 'UCAbWkauVHJ2yN6f3YI3KoTg';
+    const CACHE_KEY  = 'saras_yt_latest_v1';
+    const CACHE_TTL  = 30 * 60 * 1000; // 30 minutes
+
+    function escapeHtml(text) {
+      const div = document.createElement('div');
+      div.textContent = text || '';
+      return div.innerHTML;
+    }
+
+    function extractVideoId(item) {
+      if (item.videoId) return item.videoId;
+      const guidMatch = String(item.guid || '').match(/yt:video:([a-zA-Z0-9_-]+)/);
+      if (guidMatch) return guidMatch[1];
+      const urlMatch = String(item.link || item.url || '').match(/(?:v=|\/shorts\/|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+      return urlMatch ? urlMatch[1] : '';
+    }
+
+    function formatUploadDate(dateStr) {
+      if (!dateStr) return 'Recent upload';
+      const parsed = new Date(dateStr.replace(' ', 'T') + (dateStr.includes('T') ? '' : 'Z'));
+      if (Number.isNaN(parsed.getTime())) return 'Recent upload';
+      return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function openVideoModal(video) {
+      if (!modalEl || !iframeEl) {
+        window.open(video.url, '_blank', 'noopener,noreferrer');
+        return;
+      }
+      titleEl.textContent = video.title;
+      externalEl.href = video.url;
+      iframeEl.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(video.videoId)}?autoplay=1&rel=0`;
+      modalEl.classList.remove('hidden');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeVideoModal() {
+      if (!modalEl || !iframeEl) return;
+      modalEl.classList.add('hidden');
+      iframeEl.src = '';
+      document.body.style.overflow = '';
+    }
+
+    if (closeBtn) closeBtn.addEventListener('click', closeVideoModal);
+    if (backdropEl) backdropEl.addEventListener('click', closeVideoModal);
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && modalEl && !modalEl.classList.contains('hidden')) {
+        closeVideoModal();
+      }
+    });
+
+    function updateChannelStats(stats) {
+      if (!stats) return;
+      const subsEl = document.getElementById('yt-stat-subs');
+      const vidsEl = document.getElementById('yt-stat-videos');
+      const viewsEl = document.getElementById('yt-stat-views');
+      if (subsEl && Number.isFinite(stats.subscribers)) subsEl.textContent = stats.subscribers.toLocaleString('en-US');
+      if (vidsEl && Number.isFinite(stats.videos)) vidsEl.textContent = stats.videos.toLocaleString('en-US');
+      if (viewsEl && Number.isFinite(stats.views)) viewsEl.textContent = stats.views.toLocaleString('en-US');
+    }
+
+    function renderVideos(videos) {
+      gridEl.innerHTML = '';
+      videos.slice(0, 6).forEach(video => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'video-card';
+        card.setAttribute('aria-label', `Play ${video.title}`);
+        card.innerHTML = `
+          <div class="video-thumb-wrap">
+            <img src="${escapeHtml(video.thumbnail)}" alt="${escapeHtml(video.title)}" class="video-thumb" loading="lazy" />
+            <span class="video-play-badge" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </span>
+            ${video.duration ? `<span class="video-duration">${escapeHtml(video.duration)}</span>` : ''}
+          </div>
+          <div class="video-card-body">
+            <div>
+              <span class="video-date">${escapeHtml(formatUploadDate(video.publishedAt))}</span>
+              <h3 class="video-title">${escapeHtml(video.title)}</h3>
+            </div>
+            <span class="video-watch-cue">Play video &rarr;</span>
+          </div>
+        `;
+        card.addEventListener('click', () => openVideoModal(video));
+        gridEl.appendChild(card);
+      });
+
+      loadingEl.classList.add('hidden');
+      fallbackEl.classList.add('hidden');
+      gridEl.classList.remove('hidden');
+
+      if (typeof gsap !== 'undefined') {
+        gsap.fromTo('#videos-grid .video-card',
+          { opacity: 0, y: 20 },
+          {
+            opacity: 1,
+            y: 0,
+            duration: 0.55,
+            stagger: 0.08,
+            ease: 'power2.out',
+            scrollTrigger: {
+              trigger: gridEl,
+              start: 'top 88%',
+              toggleActions: 'play none none none',
+            }
+          }
+        );
+      }
+    }
+
+    async function fetchWithTimeout(url, timeoutMs = 6000) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), timeoutMs);
+      try {
+        const res = await fetch(url, { signal: controller.signal });
+        return res;
+      } finally {
+        clearTimeout(timer);
+      }
+    }
+
+    async function loadLiveFeed() {
+      // 1. Optional serverless API endpoint (uses env YOUTUBE_API_KEY when hosted on Vercel/Netlify)
+      if (window.location.protocol !== 'file:') {
+        try {
+          const apiRes = await fetchWithTimeout('/api/youtube', 3500);
+          if (apiRes.ok) {
+            const data = await apiRes.json();
+            if (Array.isArray(data.videos) && data.videos.length > 0) {
+              return data;
+            }
+          }
+        } catch (_) {
+          // Static host without /api/youtube — continue to RSS gateway
+        }
+      }
+
+      // 2. Public YouTube channel RSS feed via rss2json (no API key in frontend)
+      const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`;
+      const rssRes = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`, 7000);
+      if (!rssRes.ok) throw new Error(`RSS gateway returned ${rssRes.status}`);
+      const rssData = await rssRes.json();
+      if (rssData.status !== 'ok' || !Array.isArray(rssData.items) || rssData.items.length === 0) {
+        throw new Error('No YouTube videos returned');
+      }
+
+      const videos = rssData.items
+        .filter(item => !String(item.link || '').includes('/shorts/'))
+        .slice(0, 6)
+        .map(item => {
+          const videoId = extractVideoId(item);
+          return {
+            videoId,
+            title: item.title || 'Untitled Video',
+            publishedAt: item.pubDate || '',
+            thumbnail: item.thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+            url: item.link || `https://www.youtube.com/watch?v=${videoId}`,
+            duration: '',
+          };
+        }).filter(v => v.videoId);
+
+      if (videos.length === 0) throw new Error('Could not parse video IDs');
+      return { source: 'rss2json', stats: null, videos };
+    }
+
+    try {
+      const cachedRaw = localStorage.getItem(CACHE_KEY);
+      if (cachedRaw) {
+        const cached = JSON.parse(cachedRaw);
+        if (cached && Array.isArray(cached.videos) && cached.videos.length > 0 && (Date.now() - cached.savedAt) < CACHE_TTL) {
+          updateChannelStats(cached.stats);
+          renderVideos(cached.videos);
+          return;
+        }
+      }
+    } catch (_) {
+      // Ignore storage read errors
+    }
+
+    try {
+      const payload = await loadLiveFeed();
+      updateChannelStats(payload.stats);
+      renderVideos(payload.videos);
+      try {
+        localStorage.setItem(CACHE_KEY, JSON.stringify({ ...payload, savedAt: Date.now() }));
+      } catch (_) {
+        // Ignore quota/storage errors
+      }
+    } catch (error) {
+      console.error('Error fetching YouTube videos:', error);
+      loadingEl.classList.add('hidden');
+      fallbackEl.classList.remove('hidden');
+    }
+  }
+
+  initYouTubeVideos();
+
+  /* ══════════════════════════════════════════════════════════════════
      9. NAV SCROLL — add shadow when scrolled
   ══════════════════════════════════════════════════════════════════ */
   const siteNav = document.getElementById('site-nav');
