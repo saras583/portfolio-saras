@@ -670,7 +670,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!loadingEl || !fallbackEl || !gridEl) return;
 
     const CHANNEL_ID = 'UCAbWkauVHJ2yN6f3YI3KoTg';
-    const CACHE_KEY  = 'saras_yt_latest_v1';
+    const CACHE_KEY  = 'saras_yt_longform_v2';
     const CACHE_TTL  = 30 * 60 * 1000; // 30 minutes
 
     function escapeHtml(text) {
@@ -733,7 +733,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function renderVideos(videos) {
       gridEl.innerHTML = '';
-      videos.slice(0, 6).forEach(video => {
+      videos.forEach(video => {
         const card = document.createElement('button');
         card.type = 'button';
         card.className = 'video-card';
@@ -769,7 +769,7 @@ document.addEventListener('DOMContentLoaded', () => {
             opacity: 1,
             y: 0,
             duration: 0.55,
-            stagger: 0.08,
+            stagger: 0.01,
             ease: 'power2.out',
             scrollTrigger: {
               trigger: gridEl,
@@ -796,7 +796,9 @@ document.addEventListener('DOMContentLoaded', () => {
       // 1. Optional serverless API endpoint (uses env YOUTUBE_API_KEY when hosted on Vercel/Netlify)
       if (window.location.protocol !== 'file:') {
         try {
-          const apiRes = await fetchWithTimeout('/api/youtube', 3500);
+          // The API endpoint walks every page of the uploads playlist. Give the
+          // full archive time to load before falling back to the limited RSS feed.
+          const apiRes = await fetchWithTimeout('/api/youtube', 45000);
           if (apiRes.ok) {
             const data = await apiRes.json();
             if (Array.isArray(data.videos) && data.videos.length > 0) {
@@ -819,7 +821,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const videos = rssData.items
         .filter(item => !String(item.link || '').includes('/shorts/'))
-        .slice(0, 6)
+        .slice(0, 50)
         .map(item => {
           const videoId = extractVideoId(item);
           return {

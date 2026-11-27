@@ -1,7 +1,7 @@
 /**
  * Optional serverless endpoint (Vercel / Netlify) for YouTube Data API v3.
- * Uses process.env.YOUTUBE_API_KEY when configured; otherwise falls back to
- * YouTube's public Atom RSS feed so no API key is ever exposed to the frontend.
+ * Uses process.env.YOUTUBE_API_KEY when configured to load the full uploads
+ * playlist; otherwise falls back to YouTube's limited public RSS feed.
  */
 
 const CHANNEL_ID = process.env.YOUTUBE_CHANNEL_ID || 'UCAbWkauVHJ2yN6f3YI3KoTg';
@@ -15,6 +15,12 @@ function formatDuration(isoDuration) {
   const s = parseInt(match[3] || '0', 10);
   if (h > 0) return `${h}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
   return `${m}:${String(s).padStart(2, '0')}`;
+}
+
+function durationInSeconds(isoDuration) {
+  const match = String(isoDuration || '').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/);
+  if (!match) return 0;
+  return (Number(match[1] || 0) * 3600) + (Number(match[2] || 0) * 60) + Number(match[3] || 0);
 }
 
 function decodeXml(str) {
@@ -31,28 +37,34 @@ async function fetchFromDataApi(apiKey) {
     ? `UU${CHANNEL_ID.slice(2)}`
     : CHANNEL_ID;
 
-  const [channelRes, playlistRes] = await Promise.all([
-    fetch(`https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${CHANNEL_ID}&key=${apiKey}`),
-    fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=6&playlistId=${uploadsPlaylistId}&key=${apiKey}`),
-  ]);
+  const channelRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${CHANNEL_ID}&key=${apiKey}`);
+  const items = [];
+  let pageToken = '';
+  do {
+    const pageUrl = new URL('https://www.googleapis.com/youtube/v3/playlistItems');
+    pageUrl.search = new URLSearchParams({
+      part: 'snippet', maxResults: '50', playlistId: uploadsPlaylistId, key: apiKey,
+      ...(pageToken ? { pageToken } : {}),
+    }).toString();
+    const playlistRes = await fetch(pageUrl);
+    if (!playlistRes.ok) throw new Error(`YouTube playlist API returned ${playlistRes.status}`);
+    const playlistData = await playlistRes.json();
+    items.push(...(playlistData.items || []));
+    pageToken = playlistData.nextPageToken || '';
+  } while (pageToken);
 
-  if (!playlistRes.ok) {
-    throw new Error(`YouTube playlist API returned ${playlistRes.status}`);
-  }
-
-  const playlistData = await playlistRes.json();
-  const items = playlistData.items || [];
   const videoIds = items.map(i => i.snippet?.resourceId?.videoId).filter(Boolean);
 
-  let durations = {};
-  if (videoIds.length > 0) {
+  const durations = {};
+  for (let i = 0; i < videoIds.length; i += 50) {
+    const batch = videoIds.slice(i, i + 50);
     const videosRes = await fetch(
-      `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${videoIds.join(',')}&key=${apiKey}`
+      `https://www.googleapis.com/youtube/v3/videos?part=contentDetails&id=${batch.join(',')}&key=${apiKey}`
     );
     if (videosRes.ok) {
       const videosData = await videosRes.json();
       for (const v of videosData.items || []) {
-        durations[v.id] = formatDuration(v.contentDetails?.duration);
+        durations[v.id] = v.contentDetails?.duration || '';
       }
     }
   }
@@ -73,15 +85,17 @@ async function fetchFromDataApi(apiKey) {
   const videos = items.map(item => {
     const videoId = item.snippet?.resourceId?.videoId;
     const thumbs = item.snippet?.thumbnails || {};
+    const isoDuration = durations[videoId] || '';
     return {
       videoId,
       title: item.snippet?.title || '',
       publishedAt: item.snippet?.publishedAt || '',
       thumbnail: thumbs.high?.url || thumbs.medium?.url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
       url: `https://www.youtube.com/watch?v=${videoId}`,
-      duration: durations[videoId] || '',
+      duration: formatDuration(isoDuration),
+      durationSeconds: durationInSeconds(isoDuration),
     };
-  });
+  }).filter(video => video.videoId && video.durationSeconds > 180);
 
   return { source: 'youtube-data-api', stats, videos };
 }
@@ -114,7 +128,7 @@ async function fetchFromRss() {
           })
           // Exclude YouTube Shorts
           .filter(v => !v.url.includes('/shorts/'))
-          .slice(0, 6);
+          .slice(0, 50);
         return { source: 'youtube-rss', stats: null, videos };
       }
     }
@@ -133,7 +147,7 @@ async function fetchFromRss() {
   // Filter out YouTube Shorts (their URLs contain /shorts/)
   const longFormItems = gatewayData.items.filter(item => !String(item.link || '').includes('/shorts/'));
 
-  const videos = longFormItems.slice(0, 6).map(item => {
+  const videos = longFormItems.slice(0, 50).map(item => {
     const guidMatch = String(item.guid || '').match(/yt:video:([a-zA-Z0-9_-]+)/);
     const urlMatch = String(item.link || '').match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
     const videoId = guidMatch?.[1] || urlMatch?.[1] || '';
