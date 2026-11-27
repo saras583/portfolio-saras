@@ -547,33 +547,44 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!loadingEl || !errorEl || !reposEl) return;
 
     try {
-      // Fetch profile + repos in parallel
-      const [profileRes, reposRes] = await Promise.all([
+      // Load profile data and the first page of repos together, then page
+      // through the remaining public repos so the total star count is accurate.
+      const [profileRes, firstReposRes] = await Promise.all([
         fetch('https://api.github.com/users/saras583'),
-        fetch('https://api.github.com/users/saras583/repos?sort=pushed&per_page=15')
+        fetch('https://api.github.com/users/saras583/repos?sort=pushed&per_page=100&page=1')
       ]);
 
-      if (!profileRes.ok || !reposRes.ok) {
+      if (!profileRes.ok || !firstReposRes.ok) {
         throw new Error('GitHub API request failed');
       }
 
-      const [profile, repos] = await Promise.all([
+      const [profile, firstRepos] = await Promise.all([
         profileRes.json(),
-        reposRes.json()
+        firstReposRes.json()
       ]);
+      const repos = Array.isArray(firstRepos) ? [...firstRepos] : [];
+
+      for (let page = 2; Array.isArray(firstRepos) && firstRepos.length === 100; page++) {
+        const reposRes = await fetch(`https://api.github.com/users/saras583/repos?sort=pushed&per_page=100&page=${page}`);
+        if (!reposRes.ok) throw new Error('Could not load all GitHub repositories');
+        const nextRepos = await reposRes.json();
+        if (!Array.isArray(nextRepos) || nextRepos.length === 0) break;
+        repos.push(...nextRepos);
+        if (nextRepos.length < 100) break;
+      }
 
       // ─── Profile Stats ────────────────────────────────────────────
       if (profileEl) {
         document.getElementById('github-avatar').src = profile.avatar_url;
         document.getElementById('github-name').textContent = profile.name || profile.login;
         document.getElementById('github-bio').textContent  = profile.bio || 'Flutter & Supabase Developer';
-        document.getElementById('stat-repos-val').textContent     = profile.public_repos;
-        document.getElementById('stat-followers-val').textContent = profile.followers;
-        document.getElementById('stat-following-val').textContent = profile.following;
+        document.getElementById('stat-repos-val').textContent     = Number(profile.public_repos || 0).toLocaleString('en-US');
+        document.getElementById('stat-followers-val').textContent = Number(profile.followers || 0).toLocaleString('en-US');
+        document.getElementById('stat-following-val').textContent = Number(profile.following || 0).toLocaleString('en-US');
 
         // Calculate total stars across repos
         const totalStars = repos.reduce((sum, r) => sum + (r.stargazers_count || 0), 0);
-        document.getElementById('stat-stars-val').textContent = totalStars;
+        document.getElementById('stat-stars-val').textContent = totalStars.toLocaleString('en-US');
 
         profileEl.classList.remove('hidden');
 
