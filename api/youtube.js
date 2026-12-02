@@ -5,6 +5,7 @@
  */
 
 const CHANNEL_ID = process.env.YOUTUBE_CHANNEL_ID || 'UCAbWkauVHJ2yN6f3YI3KoTg';
+const CHANNEL_HANDLE_URL = process.env.YOUTUBE_CHANNEL_URL || 'https://www.youtube.com/@SarasskumarTech';
 
 function formatDuration(isoDuration) {
   if (!isoDuration) return '';
@@ -33,25 +34,41 @@ function decodeXml(str) {
 }
 
 async function fetchFromDataApi(apiKey) {
-  const uploadsPlaylistId = CHANNEL_ID.startsWith('UC')
+  const longFormPlaylistId = CHANNEL_ID.startsWith('UC')
+    ? `UULF${CHANNEL_ID.slice(2)}`
+    : CHANNEL_ID;
+  const fallbackPlaylistId = CHANNEL_ID.startsWith('UC')
     ? `UU${CHANNEL_ID.slice(2)}`
     : CHANNEL_ID;
 
   const channelRes = await fetch(`https://www.googleapis.com/youtube/v3/channels?part=statistics&id=${CHANNEL_ID}&key=${apiKey}`);
-  const items = [];
-  let pageToken = '';
-  do {
-    const pageUrl = new URL('https://www.googleapis.com/youtube/v3/playlistItems');
-    pageUrl.search = new URLSearchParams({
-      part: 'snippet', maxResults: '50', playlistId: uploadsPlaylistId, key: apiKey,
-      ...(pageToken ? { pageToken } : {}),
-    }).toString();
-    const playlistRes = await fetch(pageUrl);
-    if (!playlistRes.ok) throw new Error(`YouTube playlist API returned ${playlistRes.status}`);
-    const playlistData = await playlistRes.json();
-    items.push(...(playlistData.items || []));
-    pageToken = playlistData.nextPageToken || '';
-  } while (pageToken);
+
+  async function fetchPlaylist(playlistId) {
+    const collected = [];
+    let pageToken = '';
+    do {
+      const pageUrl = new URL('https://www.googleapis.com/youtube/v3/playlistItems');
+      pageUrl.search = new URLSearchParams({
+        part: 'snippet', maxResults: '50', playlistId, key: apiKey,
+        ...(pageToken ? { pageToken } : {}),
+      }).toString();
+      const playlistRes = await fetch(pageUrl);
+      if (!playlistRes.ok) throw new Error(`YouTube playlist API returned ${playlistRes.status}`);
+      const playlistData = await playlistRes.json();
+      collected.push(...(playlistData.items || []));
+      pageToken = playlistData.nextPageToken || '';
+    } while (pageToken);
+    return collected;
+  }
+
+  let usedLongFormPlaylist = true;
+  let items;
+  try {
+    items = await fetchPlaylist(longFormPlaylistId);
+  } catch (_) {
+    usedLongFormPlaylist = false;
+    items = await fetchPlaylist(fallbackPlaylistId);
+  }
 
   const videoIds = items.map(i => i.snippet?.resourceId?.videoId).filter(Boolean);
 
@@ -95,9 +112,50 @@ async function fetchFromDataApi(apiKey) {
       duration: formatDuration(isoDuration),
       durationSeconds: durationInSeconds(isoDuration),
     };
-  }).filter(video => video.videoId && video.durationSeconds > 180);
+  }).filter(video => video.videoId && (usedLongFormPlaylist || video.durationSeconds > 60));
 
   return { source: 'youtube-data-api', stats, videos };
+}
+
+async function fetchFromVideosTab() {
+  const res = await fetch(`${CHANNEL_HANDLE_URL}/videos`, {
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36',
+      'Accept-Language': 'en-US,en;q=0.9',
+    },
+  });
+  if (!res.ok) throw new Error(`YouTube videos tab returned ${res.status}`);
+  const html = await res.text();
+  const match = html.match(/var ytInitialData = (\{.*?\});<\/script>/);
+  if (!match) throw new Error('ytInitialData not found on YouTube videos tab');
+  const data = JSON.parse(match[1]);
+  const tabs = data.contents?.twoColumnBrowseResultsRenderer?.tabs || [];
+  const vTab = tabs.find(t => t.tabRenderer?.selected)?.tabRenderer;
+  const contents = vTab?.content?.richGridRenderer?.contents || [];
+
+  const videos = contents
+    .map(c => c.richItemRenderer?.content?.lockupViewModel)
+    .filter(Boolean)
+    .map(vm => {
+      const videoId = vm.contentId || '';
+      const title = vm.metadata?.lockupMetadataViewModel?.title?.content || '';
+      const metaRows = vm.metadata?.lockupMetadataViewModel?.metadata?.contentMetadataViewModel?.metadataRows || [];
+      const parts = metaRows.flatMap(r => r.metadataParts || []).map(p => p.text?.content).filter(Boolean);
+      const publishedAt = parts.find(p => /ago/i.test(p)) || parts[parts.length - 1] || '';
+      const duration = vm.contentImage?.thumbnailViewModel?.overlays?.[0]?.thumbnailBottomOverlayViewModel?.badges?.[0]?.thumbnailBadgeViewModel?.text || '';
+      return {
+        videoId,
+        title,
+        publishedAt,
+        thumbnail: `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        url: `https://www.youtube.com/watch?v=${videoId}`,
+        duration,
+      };
+    })
+    .filter(v => v.videoId && v.title);
+
+  if (videos.length === 0) throw new Error('No long-form videos found on videos tab');
+  return { source: 'youtube-videos-tab', stats: null, videos };
 }
 
 async function fetchFromRss() {
@@ -168,7 +226,16 @@ module.exports = async function handler(req, res) {
   res.setHeader('Cache-Control', 's-maxage=900, stale-while-revalidate=1800');
   try {
     const apiKey = process.env.YOUTUBE_API_KEY;
-    const payload = apiKey ? await fetchFromDataApi(apiKey) : await fetchFromRss();
+    let payload;
+    if (apiKey) {
+      payload = await fetchFromDataApi(apiKey);
+    } else {
+      try {
+        payload = await fetchFromVideosTab();
+      } catch (_) {
+        payload = await fetchFromRss();
+      }
+    }
     res.status(200).json(payload);
   } catch (err) {
     res.status(502).json({ error: err.message || 'Unable to load YouTube feed' });

@@ -681,7 +681,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!loadingEl || !fallbackEl || !gridEl) return;
 
     const CHANNEL_ID = 'UCAbWkauVHJ2yN6f3YI3KoTg';
-    const CACHE_KEY  = 'saras_yt_longform_v2';
+    const CACHE_KEY  = 'saras_yt_longform_v3';
     const CACHE_TTL  = 30 * 60 * 1000; // 30 minutes
 
     function escapeHtml(text) {
@@ -700,8 +700,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function formatUploadDate(dateStr) {
       if (!dateStr) return 'Recent upload';
+      if (/ago$/i.test(dateStr.trim())) return dateStr.trim();
       const parsed = new Date(dateStr.replace(' ', 'T') + (dateStr.includes('T') ? '' : 'Z'));
-      if (Number.isNaN(parsed.getTime())) return 'Recent upload';
+      if (Number.isNaN(parsed.getTime())) return dateStr;
       return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     }
 
@@ -804,12 +805,10 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     async function loadLiveFeed() {
-      // 1. Optional serverless API endpoint (uses env YOUTUBE_API_KEY when hosted on Vercel/Netlify)
+      // 1. Optional serverless API endpoint (returns full long-form archive on Vercel/Netlify)
       if (window.location.protocol !== 'file:') {
         try {
-          // The API endpoint walks every page of the uploads playlist. Give the
-          // full archive time to load before falling back to the limited RSS feed.
-          const apiRes = await fetchWithTimeout('/api/youtube', 45000);
+          const apiRes = await fetchWithTimeout('/api/youtube', 15000);
           if (apiRes.ok) {
             const data = await apiRes.json();
             if (Array.isArray(data.videos) && data.videos.length > 0) {
@@ -817,36 +816,63 @@ document.addEventListener('DOMContentLoaded', () => {
             }
           }
         } catch (_) {
-          // Static host without /api/youtube — continue to RSS gateway
+          // Static host without /api/youtube — continue to archive + RSS merge
         }
       }
 
-      // 2. Public YouTube channel RSS feed via rss2json (no API key in frontend)
-      const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`;
-      const rssRes = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`, 7000);
-      if (!rssRes.ok) throw new Error(`RSS gateway returned ${rssRes.status}`);
-      const rssData = await rssRes.json();
-      if (rssData.status !== 'ok' || !Array.isArray(rssData.items) || rssData.items.length === 0) {
-        throw new Error('No YouTube videos returned');
+      // 2. Static host fallback: combine synced long-form archive + latest non-Short RSS uploads
+      let archiveVideos = [];
+      try {
+        const archiveRes = await fetchWithTimeout('data/videos.json', 5000);
+        if (archiveRes.ok) {
+          const archiveData = await archiveRes.json();
+          if (Array.isArray(archiveData.videos)) {
+            archiveVideos = archiveData.videos;
+          }
+        }
+      } catch (_) {
+        // Ignore archive fetch errors if unavailable
       }
 
-      const videos = rssData.items
-        .filter(item => !String(item.link || '').includes('/shorts/'))
-        .slice(0, 50)
-        .map(item => {
-          const videoId = extractVideoId(item);
-          return {
-            videoId,
-            title: item.title || 'Untitled Video',
-            publishedAt: item.pubDate || '',
-            thumbnail: item.thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
-            url: item.link || `https://www.youtube.com/watch?v=${videoId}`,
-            duration: '',
-          };
-        }).filter(v => v.videoId);
+      let rssVideos = [];
+      try {
+        const rssUrl = `https://www.youtube.com/feeds/videos.xml?channel_id=${CHANNEL_ID}`;
+        const rssRes = await fetchWithTimeout(`https://api.rss2json.com/v1/api.json?rss_url=${rssUrl}`, 7000);
+        if (rssRes.ok) {
+          const rssData = await rssRes.json();
+          if (rssData.status === 'ok' && Array.isArray(rssData.items)) {
+            rssVideos = rssData.items
+              .filter(item => !String(item.link || '').includes('/shorts/'))
+              .map(item => {
+                const videoId = extractVideoId(item);
+                return {
+                  videoId,
+                  title: item.title || 'Untitled Video',
+                  publishedAt: item.pubDate || '',
+                  thumbnail: item.thumbnail || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+                  url: item.link || `https://www.youtube.com/watch?v=${videoId}`,
+                  duration: '',
+                };
+              })
+              .filter(v => v.videoId);
+          }
+        }
+      } catch (_) {
+        // If RSS fails, archiveVideos still covers the full long-form catalog
+      }
 
-      if (videos.length === 0) throw new Error('Could not parse video IDs');
-      return { source: 'rss2json', stats: null, videos };
+      const seen = new Set();
+      const merged = [];
+      for (const video of [...rssVideos, ...archiveVideos]) {
+        if (!video.videoId || seen.has(video.videoId)) continue;
+        seen.add(video.videoId);
+        // Preserve duration from archive if the RSS entry lacked it
+        const archiveMatch = archiveVideos.find(a => a.videoId === video.videoId);
+        merged.push(archiveMatch ? { ...video, duration: video.duration || archiveMatch.duration } : video);
+      }
+
+      if (merged.length === 0) throw new Error('No long-form YouTube videos available');
+      return { source: 'archive-rss-merged', stats: null, videos: merged };
     }
 
     try {
